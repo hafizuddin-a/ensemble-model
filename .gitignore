@@ -1,1 +1,10 @@
 /r4.2
+
+# Mac files
+.DS_Store
+
+# Log files
+*.log
+
+# PNG files
+*.png
