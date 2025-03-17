@@ -746,6 +746,15 @@ def main():
     # Clean the data
     X = X.fillna(0)
     
+    # Replace infinite values and extremely large numbers
+    X = X.replace([np.inf, -np.inf], np.nan)
+    X = X.fillna(0)
+    
+    # Clip extremely large values to reasonable maximum (1000x the median of absolute values)
+    abs_median = np.median(np.abs(X.values))
+    max_value = 1000 * abs_median
+    X = X.clip(lower=-max_value, upper=max_value)
+    
     print(f"Final dataset shape: {X.shape}")
     
     # Using a larger training set by increasing the training proportion to 80%

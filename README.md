@@ -59,10 +59,10 @@ pip install -r requirements.txt
 
 ### Step 1: Prepare Combined Features
 
-If you haven't already, run the multi-dataset preprocessing:
+If you haven't already, run the data processing script:
 
 ```bash
-python multi_dataset_ensemble.py
+python data_processing.py
 ```
 
 This will process the raw data and create a combined features dataset.
@@ -96,7 +96,7 @@ python predict_insiders.py --input your_data.csv --model unsupervised_model.jobl
 - `unsupervised_model.joblib`: Trained model file
 - `unsupervised_metrics.csv`: Performance metrics
 - `unsupervised_model_summary.md`: Detailed model documentation
-- `multi_dataset_ensemble.py`: Data preprocessing pipeline
+- `data_processing.py`: Data preprocessing pipeline
 - `predict_insiders.py`: Prediction utility for new data
 - `combined_features.csv`: Processed feature dataset
 
@@ -109,8 +109,8 @@ The model achieves:
 
 Confusion Matrix:
 ```
-[[166   6]
- [  8  20]]
+[[183   3]
+ [  4  10]]
 ```
 
 This demonstrates that unsupervised methods can achieve high-performance insider threat detection when combined with domain-specific feature engineering and careful calibration. 
