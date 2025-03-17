@@ -76,12 +76,6 @@ For this optimized model, we implemented several enhancements:
    - LOF neighbors reduced to 15 for increased sensitivity
    - Ensemble weights tuned based on algorithm performance for insider threats
 
-## Confusion Matrix
-```
-[[166   6]
- [  8  20]]
-```
-
 ## Requirements for Using This Model
 1. Feature extraction from your user behavior data
 2. Small validation set for threshold calibration
