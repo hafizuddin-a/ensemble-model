@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 from collections import defaultdict
 import warnings
+import argparse
 warnings.filterwarnings('ignore')
 
 # Set global parameters for processing
@@ -37,24 +38,51 @@ def load_and_preprocess_data(file_path, sample_size=None, chunk_size=CHUNK_SIZE)
         Preprocessed dataframe
     """
     print(f"Loading data from {file_path}")
+    file_size = os.path.getsize(file_path)
+    print(f"File size: {file_size / (1024 * 1024):.2f} MB")
     
     try:
         # For smaller files, load directly
-        if os.path.getsize(file_path) < 500e6:  # If less than 500MB
+        if file_size < 500e6:  # If less than 500MB
             if sample_size:
                 df = pd.read_csv(file_path, nrows=sample_size)
+                print(f"Loaded sample of {sample_size} rows")
             else:
                 df = pd.read_csv(file_path)
+                print(f"Loaded entire file: {df.shape[0]} rows")
         else:
             # For larger files, use chunking
             chunks = []
-            for chunk in pd.read_csv(file_path, chunksize=chunk_size):
-                chunks.append(chunk)
-                if sample_size and sum(len(c) for c in chunks) >= sample_size:
+            total_rows = 0
+            
+            for chunk_num, chunk in enumerate(pd.read_csv(file_path, chunksize=chunk_size)):
+                total_rows += len(chunk)
+                if sample_size and total_rows > sample_size:
+                    # Trim the last chunk to match sample_size exactly
+                    overflow = total_rows - sample_size
+                    chunk = chunk.iloc[:-overflow] if overflow < len(chunk) else chunk
+                    chunks.append(chunk)
+                    print(f"Processed {chunk_num+1} chunks, reached sample size of {sample_size} rows")
                     break
+                chunks.append(chunk)
+                print(f"Processed chunk {chunk_num+1} with {len(chunk)} rows, total rows so far: {total_rows}")
+                
+                # If not sampling and we've read the whole file
+                if not sample_size and chunk_num % 10 == 0:
+                    # Periodically consolidate chunks to save memory
+                    if len(chunks) > 5:
+                        print(f"Consolidating {len(chunks)} chunks to save memory...")
+                        consolidated = pd.concat(chunks)
+                        chunks = [consolidated]
+                        
             df = pd.concat(chunks)
-            if sample_size:
+            if sample_size and len(df) > sample_size:
                 df = df.iloc[:sample_size]
+                
+            if sample_size:
+                print(f"Loaded {len(df)} rows using chunking (sample size: {sample_size})")
+            else:
+                print(f"Loaded entire file: {len(df)} rows using chunking")
     except Exception as e:
         print(f"Error loading {file_path}: {e}")
         # Try alternative approach with reduced columns
@@ -75,7 +103,11 @@ def load_and_preprocess_data(file_path, sample_size=None, chunk_size=CHUNK_SIZE)
             if sample_size:
                 df = pd.read_csv(file_path, usecols=useful_cols, nrows=sample_size)
             else:
-                df = pd.read_csv(file_path, usecols=useful_cols)
+                # Use chunking for full file with selected columns
+                chunks = []
+                for chunk in pd.read_csv(file_path, usecols=useful_cols, chunksize=chunk_size):
+                    chunks.append(chunk)
+                df = pd.concat(chunks)
                 
         except Exception as e2:
             print(f"Alternative approach failed: {e2}")
@@ -179,7 +211,7 @@ def extract_datetime_features(df):
     
     return df
 
-def combine_datasets(dataset_files, sample_size=SAMPLE_SIZE):
+def combine_datasets(dataset_files, sample_size=SAMPLE_SIZE, chunk_size=CHUNK_SIZE):
     """
     Load and combine multiple datasets with comprehensive feature extraction
     
@@ -187,8 +219,10 @@ def combine_datasets(dataset_files, sample_size=SAMPLE_SIZE):
     -----------
     dataset_files : dict
         Dictionary mapping dataset types to file paths
-    sample_size : int
-        Number of samples to use from each dataset
+    sample_size : int or None
+        Number of samples to use from each dataset, or None to use entire dataset
+    chunk_size : int
+        Chunk size for reading large files
         
     Returns:
     --------
@@ -203,7 +237,7 @@ def combine_datasets(dataset_files, sample_size=SAMPLE_SIZE):
             print(f"\n--- Processing {dataset_type} dataset from {file_path} ---")
             
             # Load and preprocess the dataset
-            df = load_and_preprocess_data(file_path, sample_size=sample_size)
+            df = load_and_preprocess_data(file_path, sample_size=sample_size, chunk_size=chunk_size)
             
             if df.empty:
                 print(f"Skipping empty dataset: {dataset_type}")
@@ -216,71 +250,36 @@ def combine_datasets(dataset_files, sample_size=SAMPLE_SIZE):
             user_col = identify_user_column(df)
             print(f"Using {user_col} as user identifier")
             
-            # Group by user and calculate features
-            for user, user_df in df.groupby(user_col):
-                # Skip if user is None or NaN
-                if user is None or (isinstance(user, float) and np.isnan(user)):
-                    continue
-                
-                # Basic statistical features for each numeric column
-                for col in user_df.select_dtypes(include=['number']).columns:
-                    try:
-                        col_data = user_df[col].dropna()
-                        if len(col_data) > 0:
-                            prefix = f"{dataset_type}_{col}"
-                            
-                            # Basic statistics
-                            all_user_features[user][f"{prefix}_mean"] = col_data.mean()
-                            all_user_features[user][f"{prefix}_std"] = col_data.std()
-                            all_user_features[user][f"{prefix}_min"] = col_data.min()
-                            all_user_features[user][f"{prefix}_max"] = col_data.max()
-                            all_user_features[user][f"{prefix}_count"] = len(col_data)
-                            
-                            # Additional stats for more comprehensive features
-                            if len(col_data) >= 3:  # Need at least 3 points for some stats
-                                all_user_features[user][f"{prefix}_median"] = col_data.median()
-                                all_user_features[user][f"{prefix}_q25"] = col_data.quantile(0.25)
-                                all_user_features[user][f"{prefix}_q75"] = col_data.quantile(0.75)
-                                
-                                # Skewness and kurtosis
-                                all_user_features[user][f"{prefix}_skew"] = col_data.skew()
-                                all_user_features[user][f"{prefix}_kurtosis"] = col_data.kurtosis()
-                    except Exception as e:
-                        print(f"Error processing column {col} for user {user}: {e}")
-                
-                # Count distinct values for categorical columns
-                for col in user_df.select_dtypes(exclude=['number']).columns:
-                    try:
-                        prefix = f"{dataset_type}_{col}"
-                        all_user_features[user][f"distinct_{prefix}_count"] = user_df[col].nunique()
-                    except Exception as e:
-                        print(f"Error with distinct count for {col}: {e}")
-                
-                # Time-based features (if datetime features were extracted)
-                time_cols = [col for col in user_df.columns if any(x in col for x in ['_hour', '_day', '_weekday', '_month'])]
-                for col in time_cols:
-                    try:
-                        prefix = f"{dataset_type}_{col}"
-                        all_user_features[user][f"{prefix}_mean"] = user_df[col].mean()
-                        all_user_features[user][f"{prefix}_std"] = user_df[col].std()
-                    except Exception:
-                        pass
-                
-                # Working hours and weekend activity
-                wh_cols = [col for col in user_df.columns if '_working_hours' in col]
-                we_cols = [col for col in user_df.columns if '_weekend' in col]
-                
-                for col in wh_cols:
-                    base_col = col.replace('_working_hours', '')
-                    prefix = f"{dataset_type}_{base_col}"
-                    all_user_features[user][f"non_working_hours_{prefix}_mean"] = 1 - user_df[col].mean()
-                
-                for col in we_cols:
-                    base_col = col.replace('_weekend', '')
-                    prefix = f"{dataset_type}_{base_col}"
-                    all_user_features[user][f"weekend_activity_{prefix}_mean"] = user_df[col].mean()
+            # For large datasets, process users in chunks to save memory
+            user_groups = df.groupby(user_col)
+            total_users = len(user_groups.groups)
+            print(f"Processing {total_users} users in {dataset_type} dataset")
             
-            print(f"Processed {len(all_user_features)} users from {dataset_type} dataset")
+            # Process users in batches if there are many
+            user_batch_size = 1000  # Process 1000 users at a time to save memory
+            
+            if total_users > user_batch_size and sample_size is None:
+                user_count = 0
+                for user_batch in np.array_split(list(user_groups.groups.keys()), 
+                                               np.ceil(total_users / user_batch_size)):
+                    for user in user_batch:
+                        user_df = user_groups.get_group(user)
+                        _process_user_features(user, user_df, dataset_type, all_user_features)
+                        user_count += 1
+                        
+                        # Print progress periodically
+                        if user_count % 100 == 0:
+                            print(f"Processed {user_count}/{total_users} users...")
+                    
+                    # Garbage collection hint after each batch
+                    import gc
+                    gc.collect()
+            else:
+                # Process all users at once for smaller datasets
+                for user, user_df in user_groups:
+                    _process_user_features(user, user_df, dataset_type, all_user_features)
+            
+            print(f"Completed processing {total_users} users from {dataset_type} dataset")
             
         except Exception as e:
             print(f"Error processing {dataset_type} dataset: {e}")
@@ -297,6 +296,76 @@ def combine_datasets(dataset_files, sample_size=SAMPLE_SIZE):
     combined_df.fillna(0, inplace=True)
     
     return combined_df
+
+def _process_user_features(user, user_df, dataset_type, all_user_features):
+    """Helper function to process features for a single user"""
+    # Skip if user is None or NaN
+    if user is None or (isinstance(user, float) and np.isnan(user)):
+        return
+    
+    # Basic statistical features for each numeric column
+    for col in user_df.select_dtypes(include=['number']).columns:
+        try:
+            col_data = user_df[col].dropna()
+            if len(col_data) > 0:
+                prefix = f"{dataset_type}_{col}"
+                
+                # Basic statistics
+                all_user_features[user][f"{prefix}_mean"] = col_data.mean()
+                all_user_features[user][f"{prefix}_std"] = col_data.std()
+                all_user_features[user][f"{prefix}_min"] = col_data.min()
+                all_user_features[user][f"{prefix}_max"] = col_data.max()
+                all_user_features[user][f"{prefix}_count"] = len(col_data)
+                
+                # Additional stats for more comprehensive features
+                if len(col_data) >= 3:  # Need at least 3 points for some stats
+                    all_user_features[user][f"{prefix}_median"] = col_data.median()
+                    all_user_features[user][f"{prefix}_q25"] = col_data.quantile(0.25)
+                    all_user_features[user][f"{prefix}_q75"] = col_data.quantile(0.75)
+                    
+                    # Skewness and kurtosis
+                    all_user_features[user][f"{prefix}_skew"] = col_data.skew()
+                    all_user_features[user][f"{prefix}_kurtosis"] = col_data.kurtosis()
+        except Exception as e:
+            pass  # Silently continue to the next column
+    
+    # Count distinct values for categorical columns
+    for col in user_df.select_dtypes(exclude=['number']).columns:
+        try:
+            prefix = f"{dataset_type}_{col}"
+            all_user_features[user][f"distinct_{prefix}_count"] = user_df[col].nunique()
+        except Exception:
+            pass
+    
+    # Time-based features (if datetime features were extracted)
+    time_cols = [col for col in user_df.columns if any(x in col for x in ['_hour', '_day', '_weekday', '_month'])]
+    for col in time_cols:
+        try:
+            prefix = f"{dataset_type}_{col}"
+            all_user_features[user][f"{prefix}_mean"] = user_df[col].mean()
+            all_user_features[user][f"{prefix}_std"] = user_df[col].std()
+        except Exception:
+            pass
+    
+    # Working hours and weekend activity
+    wh_cols = [col for col in user_df.columns if '_working_hours' in col]
+    we_cols = [col for col in user_df.columns if '_weekend' in col]
+    
+    for col in wh_cols:
+        try:
+            base_col = col.replace('_working_hours', '')
+            prefix = f"{dataset_type}_{base_col}"
+            all_user_features[user][f"non_working_hours_{prefix}_mean"] = 1 - user_df[col].mean()
+        except Exception:
+            pass
+    
+    for col in we_cols:
+        try:
+            base_col = col.replace('_weekend', '')
+            prefix = f"{dataset_type}_{base_col}"
+            all_user_features[user][f"weekend_activity_{prefix}_mean"] = user_df[col].mean()
+        except Exception:
+            pass
 
 def calculate_z_scores(df):
     """
@@ -759,8 +828,25 @@ def main():
     """
     Main function to generate all features in combined_features.csv
     """
+    # Parse command line arguments
+    parser = argparse.ArgumentParser(description='Process CERT r4.2 dataset and generate features for insider threat detection.')
+    parser.add_argument('--full-dataset', action='store_true', help='Process the entire dataset instead of just a sample')
+    parser.add_argument('--output', default='combined_features.csv', help='Output CSV file name')
+    parser.add_argument('--chunk-size', type=int, default=CHUNK_SIZE, help='Chunk size for processing large files')
+    args = parser.parse_args()
+    
+    # Use local variables rather than modifying globals
+    chunk_size = args.chunk_size
+    
     start_time = time.time()
     print("Starting comprehensive feature generation...")
+    
+    if args.full_dataset:
+        print("*** PROCESSING FULL DATASET (THIS MAY TAKE A LONG TIME AND REQUIRE SIGNIFICANT MEMORY) ***")
+        sample_size = None
+    else:
+        print(f"Processing sample of {SAMPLE_SIZE} rows per dataset")
+        sample_size = SAMPLE_SIZE
     
     # Define the dataset files to use
     dataset_files = {
@@ -784,7 +870,8 @@ def main():
         return
     
     # Step 1: Load and combine datasets with basic features
-    df = combine_datasets(existing_files, sample_size=SAMPLE_SIZE)
+    # Pass both sample_size and chunk_size explicitly
+    df = combine_datasets(existing_files, sample_size=sample_size, chunk_size=chunk_size)
     print(f"Combined dataset shape after initial processing: {df.shape}")
     
     # Step 2: Calculate z-scores
@@ -812,8 +899,8 @@ def main():
     df = add_label_column(df)
     
     # Save the final combined dataset
-    print("\nSaving the combined dataset with all features...")
-    df.to_csv('combined_features.csv', index=False)
+    print(f"\nSaving the combined dataset with all features to {args.output}...")
+    df.to_csv(args.output, index=False)
     
     # Print dataset statistics
     print(f"\nFinal Dataset Statistics:")
@@ -826,8 +913,9 @@ def main():
     
     # Execution time
     execution_time = time.time() - start_time
-    print(f"\nFeature generation completed in {execution_time:.2f} seconds")
-    print(f"Combined features with all columns saved to 'combined_features.csv'")
+    execution_minutes = execution_time / 60
+    print(f"\nFeature generation completed in {execution_time:.2f} seconds ({execution_minutes:.2f} minutes)")
+    print(f"Combined features with all columns saved to {args.output}")
 
 if __name__ == "__main__":
     main()

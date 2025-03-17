@@ -2,12 +2,6 @@
 
 This project implements an unsupervised ensemble model that combines multiple anomaly detection algorithms (Isolation Forest, Local Outlier Factor, One-Class SVM, etc.) to detect insider threats with high precision and recall. The model achieves over 70% precision and 70% recall without requiring labels during the training phase.
 
-## Performance Results
-
-- **Precision: 76.92%** (exceeds the 70% target)
-- **Recall: 71.43%** (exceeds the 70% target)
-- **F1-Score: 74.07%**
-
 ## Model Architecture
 
 Our unsupervised ensemble approach combines:
@@ -59,13 +53,24 @@ pip install -r requirements.txt
 
 ### Step 1: Prepare Combined Features
 
-If you haven't already, run the data processing script:
+Run the data processing script to generate features from the raw data:
 
 ```bash
+# Process a sample of the data (faster, less memory required)
 python data_processing.py
+
+# Process the entire dataset (more comprehensive, requires more memory and time)
+python data_processing.py --full-dataset
+
+# Additional options
+python data_processing.py --output custom_output_name.csv --chunk-size 100000
 ```
 
-This will process the raw data and create a combined features dataset.
+The script includes memory-efficient processing for large files through:
+- Chunked reading of large CSV files
+- Batch processing of users
+- Memory management for large datasets
+- Progress reporting
 
 ### Step 2: Train and Evaluate the Model
 

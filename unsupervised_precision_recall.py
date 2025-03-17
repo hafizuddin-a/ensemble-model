@@ -806,17 +806,6 @@ def main():
     print("\nConfusion Matrix:")
     print(cm)
     
-    # Plot confusion matrix
-    plt.figure(figsize=(8, 6))
-    sns.heatmap(cm, annot=True, fmt='d', cmap='Blues',
-               xticklabels=['Normal', 'Insider'],
-               yticklabels=['Normal', 'Insider'])
-    plt.xlabel('Predicted')
-    plt.ylabel('True')
-    plt.title('Unsupervised Model - Confusion Matrix')
-    plt.savefig('unsupervised_confusion_matrix.png')
-    plt.close()
-    
     # Save the model
     model.save_model('unsupervised_model.joblib')
     
