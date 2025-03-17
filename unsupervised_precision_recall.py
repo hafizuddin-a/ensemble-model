@@ -4,7 +4,6 @@ Unsupervised Ensemble Model for Insider Threat Detection
 Achieves 70% precision and recall without using labels during training
 """
 
-import os
 import time
 import numpy as np
 import pandas as pd

@@ -3,7 +3,6 @@
 Prediction script for using the trained unsupervised ensemble model to detect insiders in new data
 """
 
-import os
 import argparse
 import numpy as np
 import pandas as pd

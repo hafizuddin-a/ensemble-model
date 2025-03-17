@@ -9,16 +9,6 @@ import os
 import time
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
-from sklearn.preprocessing import StandardScaler
-from sklearn.ensemble import IsolationForest
-from sklearn.neighbors import LocalOutlierFactor
-from sklearn.metrics import precision_score, recall_score, f1_score, accuracy_score, confusion_matrix
-from sklearn.model_selection import train_test_split
-import joblib
-from tqdm import tqdm
-from datetime import datetime
 import warnings
 warnings.filterwarnings('ignore')
 
