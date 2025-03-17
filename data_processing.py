@@ -11,7 +11,6 @@ import numpy as np
 import pandas as pd
 from collections import defaultdict
 import warnings
-from scipy import stats
 warnings.filterwarnings('ignore')
 
 # Set global parameters for processing
