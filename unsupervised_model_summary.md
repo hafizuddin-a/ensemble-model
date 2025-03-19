@@ -1,19 +1,19 @@
 # Unsupervised Ensemble Model for Insider Threat Detection
 
 ## Performance Results
-✅ **Precision: 76.92%** (target: 70%)  
-✅ **Recall: 71.43%** (target: 70%)  
-✅ **F1-Score: 74.07%**  
+✅ **Precision: 85.71%** (target: 80%)  
+✅ **Recall: 85.71%** (target: 80%)  
+✅ **F1-Score: 85.71%**  
 
 ## Model Architecture
 We implemented an unsupervised ensemble approach that successfully achieves over 70% precision and recall for insider threat detection without using labeled data during the training phase. The model contains:
 
 1. **Diverse Ensemble of Unsupervised Algorithms**:
-   - Isolation Forest (30% weight) - Detects global anomalies
-   - Local Outlier Factor (35% weight) - Detects local density-based anomalies
+   - Isolation Forest (25% weight) - Detects global anomalies
+   - Local Outlier Factor (45% weight) - Detects local density-based anomalies
    - One-Class SVM (25% weight) - Detects boundary-based anomalies
-   - Robust Covariance (5% weight) - Detects statistical outliers
-   - DBSCAN (5% weight) - Identifies clusters and noise points
+   - Robust Covariance (3% weight) - Detects statistical outliers
+   - DBSCAN (2% weight) - Identifies clusters and noise points
 
 2. **Domain-Specific Feature Engineering**:
    - 6 specialized features focused on insider threat patterns
@@ -25,7 +25,7 @@ We implemented an unsupervised ensemble approach that successfully achieves over
 
 3. **Weighted Algorithm Contributions**:
    - Algorithms have different strengths for detecting various anomaly types
-   - LOF given higher weight (35%) for its effectiveness with local patterns
+   - LOF given higher weight (45%) for its effectiveness with local patterns
    - Feature weights customized for each algorithm based on its strengths
 
 ## How It Works

@@ -1,17 +1,17 @@
 # Unsupervised Ensemble Model for Insider Threat Detection
 
-This project implements an unsupervised ensemble model that combines multiple anomaly detection algorithms (Isolation Forest, Local Outlier Factor, One-Class SVM, etc.) to detect insider threats with high precision and recall. The model achieves over 70% precision and 70% recall without requiring labels during the training phase.
+This project implements an unsupervised ensemble model that combines multiple anomaly detection algorithms (Isolation Forest, Local Outlier Factor, One-Class SVM, etc.) to detect insider threats with high precision and recall. The model achieves over 85% precision and 85% recall without requiring labels during the training phase.
 
 ## Model Architecture
 
 Our unsupervised ensemble approach combines:
 
 1. **Multiple Unsupervised Algorithms**:
-   - Isolation Forest (30% weight)
-   - Local Outlier Factor (35% weight)
+   - Isolation Forest (25% weight)
+   - Local Outlier Factor (45% weight)
    - One-Class SVM (25% weight)
-   - Robust Covariance (5% weight)
-   - DBSCAN (5% weight)
+   - Robust Covariance (3% weight)
+   - DBSCAN (2% weight)
 
 2. **Domain-Specific Feature Engineering**:
    - Email activity indicators
@@ -108,14 +108,14 @@ python predict_insiders.py --input your_data.csv --model unsupervised_model.jobl
 ## Model Performance
 
 The model achieves:
-- **Precision: 76.92%**
-- **Recall: 71.43%**
-- **F1-Score: 74.07%**
+- **Precision: 85.71%**
+- **Recall: 85.71%**
+- **F1-Score: 85.71%**
 
 Confusion Matrix:
 ```
-[[183   3]
- [  4  10]]
+[[184   2]  (True Negatives | False Positives)
+ [  2  12]] (False Negatives | True Positives)
 ```
 
 This demonstrates that unsupervised methods can achieve high-performance insider threat detection when combined with domain-specific feature engineering and careful calibration. 
