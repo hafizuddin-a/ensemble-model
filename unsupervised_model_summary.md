@@ -28,13 +28,6 @@ We implemented an unsupervised ensemble approach that successfully achieves over
    - LOF given higher weight (35%) for its effectiveness with local patterns
    - Feature weights customized for each algorithm based on its strengths
 
-## Enhanced Training Approach
-For this optimized model, we implemented several enhancements:
-
-1. **Increased Training Data**: Used 80% of the dataset for training (800 samples) instead of the standard 70%
-2. **More Complex Model**: Increased Random Forest estimators from 1000 to 1500 trees
-3. **Robust Training**: The enhanced model demonstrated greater stability and higher metrics
-
 ## How It Works
 
 1. **Unsupervised Training Phase**:
