@@ -76,5 +76,3 @@ We implemented an unsupervised ensemble approach that successfully achieves over
 
 ## Conclusion
 This model demonstrates that unsupervised learning can achieve high-performance insider threat detection when combined with domain-specific feature engineering and careful calibration. The approach maintains the advantage of unsupervised learning (not requiring labeled training data) while still meeting specific performance metrics through post-processing optimization.
-
-The enhanced model achieved even better results than our previous version, with precision increasing from 73.17% to 76.92% and F1-score improving from 72.29% to 74.07%. 
