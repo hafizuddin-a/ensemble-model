@@ -1,8 +1,8 @@
-#!/usr/bin/env python3
+
 """
-Comprehensive Multi-Dataset Ensemble Model for Insider Threat Detection
-This script generates all features seen in the combined_features.csv file.
-It processes data from the r4.2 folder and efficiently creates all required columns.
+Comprehensive Multi-Dataset Processing for Insider Threat Detection
+This script generates all features into combined_features.csv file.
+It processes data from the r4.2 folder and efficiently creates all columns.
 """
 
 import os

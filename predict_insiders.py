@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Prediction script for using the trained unsupervised ensemble model to detect insiders in new data
+Prediction script for using the trained unsupervised ensemble model to detect insiders in new data.
 """
 
 import argparse

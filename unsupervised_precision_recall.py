@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Unsupervised Ensemble Model for Insider Threat Detection
-Achieves 80% precision and recall without using labels during training
+Unsupervised Ensemble Model for Insider Threat Detection.
+Achieves 80% precision and recall without using labels during training.
 """
 
 import time
