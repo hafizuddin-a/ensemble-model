@@ -115,7 +115,7 @@ The model achieves:
 Confusion Matrix:
 ```
 [[184   2]  (True Negatives | False Positives)
- [  2  12]] (False Negatives | True Positives)
+ [  2  12]] (False Negatives|  True Positives)
 ```
 
 This demonstrates that unsupervised methods can achieve high-performance insider threat detection when combined with domain-specific feature engineering and careful calibration. 
